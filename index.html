@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>笑点盲盒 · 点一下，笑一下</title>
+  <meta name="description" content="每次点击随机掉落一个笑话，按空格连抽，转发给朋友一起笑。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23d9481c'/%3E%3Ctext x='32' y='45' font-size='36' text-anchor='middle' fill='%23fff9ef'%3E哈%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="tokens.css">
+  <style>
+    /* page styles; tokens live in tokens.css (stamp on its first line) */
+    html { overflow-x: clip; }
+    body {
+      overflow-x: clip;
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+    .container { max-width: var(--container); margin-inline: auto; padding-inline: var(--pad); }
+    .nav { display: flex; align-items: center; justify-content: space-between; padding-block: var(--space-3); }
+    .wordmark { font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; color: var(--ink); text-decoration: none; }
+    .share, .btn, .chip {
+      font-family: var(--font-body);
+      font-size: 0.92rem;
+      color: var(--ink);
+      background: transparent;
+      border: 1px solid var(--line);
+      border-radius: var(--r-btn);
+      padding: 0.5rem 1.1rem;
+      cursor: pointer;
+      transition: transform var(--dur-pop) var(--ease-ui), background-color var(--dur-pop) var(--ease-ui), border-color var(--dur-pop) var(--ease-ui);
+    }
+    .share { text-decoration: none; }
+    .share:hover { background: var(--accent-soft); border-color: var(--accent); }
+    .btn:disabled, .chip:disabled { opacity: 0.55; cursor: default; transform: none; }
+    :focus-visible { outline: 2px dashed var(--accent); outline-offset: 3px; }
+    .hero { text-align: center; padding-top: clamp(24px, 7vh, 76px); }
+    .headline {
+      font-family: var(--font-display);
+      font-size: clamp(2.3rem, 6vw, 3.4rem);
+      line-height: 1.15;
+      margin: 0 0 var(--space-2);
+      overflow-wrap: break-word;
+      min-width: 0;
+    }
+    .lede { color: var(--ink-soft); font-size: 1.02rem; margin: 0 0 var(--space-4); }
+    .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); margin-bottom: var(--space-4); }
+    .chip:hover:not(.on) { border-color: var(--ink-soft); }
+    .chip.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+    .card {
+      background: var(--paper-card);
+      border-radius: var(--r-card);
+      box-shadow: var(--shadow);
+      padding: clamp(24px, 5vw, 44px);
+      margin-inline: auto;
+    }
+    .tag {
+      display: inline-block;
+      margin: 0 0 var(--space-3);
+      font-size: 0.85rem;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border-radius: var(--r-chip);
+      padding: 0.25rem 0.9rem;
+    }
+    .joke {
+      font-family: var(--font-display);
+      font-size: clamp(1.35rem, 3.4vw, 1.85rem);
+      line-height: 1.6;
+      margin: 0 0 var(--space-4);
+      min-height: 2.9em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .actions { display: flex; justify-content: center; gap: var(--space-2); flex-wrap: wrap; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--paper-card); font-weight: 700; }
+    .btn-primary:hover { background: var(--accent-strong); border-color: var(--accent-strong); transform: translateY(-1px); }
+    .btn:active { transform: translateY(1px); }
+    .card.pop { animation: pop var(--dur-pop) var(--ease-pop); }
+    @keyframes pop {
+      0% { transform: scale(0.96); opacity: 0.35; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .count { color: var(--ink-soft); font-size: 0.95rem; margin: var(--space-4) 0 0; }
+    .count strong { color: var(--accent); }
+    .hint { color: var(--ink-soft); font-size: 0.88rem; margin: var(--space-2) 0 0; }
+    .foot {
+      margin-top: var(--space-5);
+      padding-block: var(--space-4);
+      border-top: 1px solid var(--line);
+      color: var(--ink-soft);
+      font-size: 0.88rem;
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-2);
+      flex-wrap: wrap;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .card.pop { animation: none; }
+      .btn, .chip, .share { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="container nav">
+    <a class="wordmark" href=".">笑点盲盒</a>
+    <a class="share" href="#" id="share">分享给朋友</a>
+  </nav>
+
+  <main class="container hero">
+    <h1 class="headline">点一下，笑一下</h1>
+    <p class="lede">每次点击随机掉落一个笑话，不好笑算我输。</p>
+
+    <div class="chips" id="chips" role="group" aria-label="笑话分类"></div>
+
+    <article class="card" id="card" aria-live="polite">
+      <p class="tag" id="tag">谐音</p>
+      <p class="joke" id="joke">北极熊为什么不吃企鹅？因为外卖不送那么远。</p>
+      <div class="actions">
+        <button class="btn btn-primary" id="next" type="button">再来一个</button>
+        <button class="btn" id="copy" type="button">复制这条</button>
+      </div>
+    </article>
+
+    <p class="count">今天已掉落 <strong id="count">0</strong> 个笑话</p>
+    <p class="hint">按空格键或回车连抽更过瘾</p>
+  </main>
+
+  <footer class="container foot">
+    <span>笑点盲盒 · 手工收集的笑话，随时来抽</span>
+    <span id="copyState" aria-live="polite"></span>
+  </footer>
+
+  <script>
+    const jokes = [
+      { c: "谐音", t: "星星有多重？八克，因为星八克。" },
+      { c: "谐音", t: "面包和面条打架，面包赢了，因为它手里有酱。" },
+      { c: "谐音", t: "你知道超人为什么总穿紧身衣吗？因为救人要紧。" },
+      { c: "谐音", t: "螃蟹和龙虾猜拳，为什么总是平局？因为它们只会出剪刀。" },
+      { c: "谐音", t: "唐僧说：为师饿了。悟空说：师父，您是悟空（腹空）了吧。" },
+      { c: "谐音", t: "西瓜摊前我问：这瓜保熟吗？老板说：保熟，不熟你瓜我。" },
+      { c: "谐音", t: "芋泥和啵啵打架，芋泥输了，它抱住啵啵说：啵啵，我爱你。" },
+      { c: "谐音", t: "体检报告上写着缺钙，我看了三遍，总觉得写的是缺钱。" },
+      { c: "冷笑话", t: "大夫，我记性特别差。什么时候开始的？什么什么时候开始的？" },
+      { c: "冷笑话", t: "小明买了部苹果手机，转头投诉商家：这苹果不甜。" },
+      { c: "冷笑话", t: "恐龙为什么灭绝了？它收到快递短信，但手太短，没法签收。" },
+      { c: "冷笑话", t: "企鹅为什么只住在南极？因为北极被熊占了。" },
+      { c: "冷笑话", t: "乌龟和兔子赛跑，乌龟赢了，兔子在起点刷了会儿手机。" },
+      { c: "冷笑话", t: "我剪了新发型问朋友怎么样，朋友说：挺好，就是脸还是原来那张。" },
+      { c: "冷笑话", t: "冰箱为什么总是冷着脸？因为它在冷静。" },
+      { c: "冷笑话", t: "数学书为什么很忧郁？因为它的问题实在太多了。" },
+      { c: "冷笑话", t: "树懒为什么做什么都慢？因为它觉得：急什么，天又不会塌。" },
+      { c: "生活", t: "我的运动计划：周一跑步，周二休息，周三决定下周再开始。" },
+      { c: "生活", t: "闹钟存在的意义，就是让我每天多一次再睡五分钟的体验。" },
+      { c: "生活", t: "减肥期间，我和体重秤的关系：它涨它的，我吃我的。" },
+      { c: "生活", t: "专家说熬夜伤身，我很担心，于是改成了通宵。" },
+      { c: "生活", t: "我的钱不是大风刮来的，但像是被大风刮走的。" },
+      { c: "生活", t: "月底的钱包，轻得像我的睡眠。" },
+      { c: "生活", t: "我的早睡秘诀：比昨天早五分钟。" },
+      { c: "生活", t: "健身卡最大的作用：让我每次路过健身房都感到愧疚。" },
+      { c: "生活", t: "周一的我，像一部没充电的手机，还开着省电模式。" },
+      { c: "生活", t: "不是我不想瘦，是外卖满减不让。" },
+      { c: "职场", t: "面试官说：说说你的特长。我说：我的反射弧特长。" },
+      { c: "职场", t: "领导说：年轻人不要总盯着工资。我说：不盯工资，我盯天花板？" },
+      { c: "职场", t: "HR 说：我们下午茶福利很好。入职后才知道，下午茶是下午自己泡的茶。" },
+      { c: "职场", t: "开会的本质：一个人发言，其余人研究中午吃什么。" },
+      { c: "职场", t: "我的工作状态：间歇性踌躇满志，持续性想下班。" },
+      { c: "职场", t: "老板说公司是我家，于是我穿着拖鞋上班，老板又改口了。" },
+      { c: "职场", t: "别人是老板眼中的红人，我是老板眼中的红眼，加班加的。" },
+      { c: "职场", t: "KPI 是种神奇的东西，完不成的时候，它叫 K 急 I。" },
+      { c: "萌", t: "北极熊为什么不吃企鹅？因为外卖不送那么远。" },
+      { c: "萌", t: "小猫问：妈妈，我长大能当大侠吗？猫妈妈说：先把尾巴上的毛球剪了。" },
+      { c: "萌", t: "刺猬问镜子：我今天是不是特别扎眼？" },
+      { c: "萌", t: "金鱼只有七秒记忆，所以它每七秒爱上一次鱼缸。" },
+      { c: "萌", t: "蜗牛报名马拉松，跑了一年，终于到了，检录处。" },
+      { c: "萌", t: "小乌龟问：为什么我要背着壳？妈妈说：这样你就有随身携带的家了。" }
+    ];
+
+    const el = {
+      card: document.getElementById("card"),
+      tag: document.getElementById("tag"),
+      joke: document.getElementById("joke"),
+      next: document.getElementById("next"),
+      copy: document.getElementById("copy"),
+      share: document.getElementById("share"),
+      chips: document.getElementById("chips"),
+      count: document.getElementById("count"),
+      state: document.getElementById("copyState")
+    };
+
+    let current = "全部";
+    let pool = [];
+    const cats = ["全部", ...new Set(jokes.map(j => j.c))];
+
+    function shuffle(a) {
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function refill() {
+      pool = shuffle(jokes.filter(j => current === "全部" || j.c === current));
+    }
+
+    function draw() {
+      if (!pool.length) refill();
+      const j = pool.pop();
+      el.tag.textContent = j.c;
+      el.joke.textContent = j.t;
+      el.card.classList.remove("pop");
+      void el.card.offsetWidth;
+      el.card.classList.add("pop");
+      const n = (Number(localStorage.getItem("joke-count")) || 0) + 1;
+      localStorage.setItem("joke-count", n);
+      el.count.textContent = n;
+    }
+
+    cats.forEach(c => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip" + (c === "全部" ? " on" : "");
+      b.textContent = c;
+      b.addEventListener("click", () => {
+        current = c;
+        el.chips.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x === b));
+        draw();
+      });
+      el.chips.appendChild(b);
+    });
+
+    function copyText(text, done) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => fallback());
+      } else fallback();
+      function fallback() {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); done(); } catch (e) { done(false); }
+        ta.remove();
+      }
+    }
+
+    function flash(msg) {
+      el.state.textContent = msg;
+      clearTimeout(flash.t);
+      flash.t = setTimeout(() => (el.state.textContent = ""), 2200);
+    }
+
+    el.next.addEventListener("click", draw);
+    el.copy.addEventListener("click", () => copyText(el.joke.textContent, ok => flash(ok === false ? "复制失败，试试手动选择" : "这条笑话已复制")));
+    el.share.addEventListener("click", e => {
+      e.preventDefault();
+      copyText(location.href, () => flash("链接已复制，去发给朋友吧"));
+    });
+    window.addEventListener("keydown", e => {
+      if (e.code === "Space" || e.code === "Enter" || e.code === "ArrowRight") { e.preventDefault(); draw(); }
+      else if (e.code === "KeyC") el.copy.click();
+    });
+
+    el.count.textContent = Number(localStorage.getItem("joke-count")) || 0;
+    draw();
+  </script>
+</body>
+</html>

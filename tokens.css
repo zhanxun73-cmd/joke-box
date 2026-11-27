@@ -1,0 +1,28 @@
+/* Hallmark v2.0.0 · stamp: 笑点盲盒 one-card joke booth · genre: playful · theme: warm-paper (deal: manual) · shape: single-screen card · job: laugh and share · signature: the popping joke card · built 2026-11-27 */
+/* critique: one warm screen, one big card, the type carries the fun · waived: 80 (a text-only jokes page needs no photos) · 54 (chips and tags use the body face, smaller) */
+:root {
+  --paper: #fff9ef;
+  --paper-card: #fffbf4;
+  --ink: #2b2019;
+  --ink-soft: #6b5d4f;
+  --line: #e8d9c4;
+  --accent: #b53a12;
+  --accent-strong: #8f2e0d;
+  --accent-soft: #fce9dd;
+  --shadow: 0 14px 36px rgba(43, 32, 25, 0.12);
+  --font-display: "YouYuan", "Yuanti SC", "幼圆", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-body: "PingFang SC", "Microsoft YaHei", "Microsoft YaHei UI", system-ui, sans-serif;
+  --container: 680px;
+  --pad: clamp(18px, 4vw, 28px);
+  --space-1: 6px;
+  --space-2: 12px;
+  --space-3: 20px;
+  --space-4: 32px;
+  --space-5: 48px;
+  --r-card: 24px;
+  --r-btn: 999px;
+  --r-chip: 999px;
+  --ease-ui: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-pop: cubic-bezier(0.22, 1.2, 0.36, 1);
+  --dur-pop: 280ms;
+}
